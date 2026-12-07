@@ -13,6 +13,11 @@ def driver_form(df):
     data = df
     data['form_driver_3_races'] = data.groupby('driver')['finision_possion'].transform(lambda s: s.shift(1).rolling(3).mean())
     data['last_race'] = data.groupby('driver')['finision_possion'].transform(lambda s: s.shift(1))
+    data['start_possion'] = data['start_possion'].replace(0,20)
+    data['start_vs_end'] = data['start_possion'] - data['finision_possion']
+    data['last_start_vs_end'] = data.groupby('driver')['start_vs_end'].transform(lambda s: s.shift(1))
+    data['last3_start_vs_end'] = data.groupby('driver')['start_vs_end'].transform(lambda s: s.shift(1).rolling(3).mean())
+    data['last5_start_vs_end'] = data.groupby('driver')['start_vs_end'].transform(lambda s: s.shift(1).rolling(5).mean())
 
     return data
 
@@ -118,8 +123,11 @@ def main(save = False, verbose = False):
     return data
 
 if __name__ == '__main__':
-    data = main(save=False)
-    print(data[(data['team_newest_name'] == 'McLaren') & (data['season'] == 2024)])
+    data = main(save=True)
+    cols = ['season', 'round', 'driver', 'start_possion', 'finision_possion',
+        'start_vs_end', 'last_start_vs_end', 'last3_start_vs_end']
+    print(data.loc[(data['driver'] == 'Lando Norris') & (data['season'] == 2024), cols])
+
 
 
 

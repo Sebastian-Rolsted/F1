@@ -2,3 +2,5 @@ data/
 .DS_Store
 test.ipynb
 __pycache__/
+codes/eda.ipynb
+*.joblib

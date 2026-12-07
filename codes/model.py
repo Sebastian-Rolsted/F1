@@ -5,6 +5,7 @@ import matplotlib.pylab as plt
 import seaborn as sns
 from IPython.display import display as dp
 from fastf1.ergast import Ergast
+import joblib
 import time
 from pathlib import Path
 from wc_leader_predict import load_data
@@ -20,12 +21,9 @@ fastf1.set_log_level('ERROR')
 
 ### Set up ###
 data_dir = Path('/Users/Sebastian_Keller_Rolsted/ML_projekts/F1/data/')
+code_dir = Path('/Users/Sebastian_Keller_Rolsted/ML_projekts/F1/codes')
 
-features = ['wc_leader', 'win_last_race',
-            'form_driver_3_races', 'form_team_3_races',
-            'track_result_filled', 'track_avg3_result_filled',
-            'team_track_result_filled',
-            'last_race', 'driver_vs_team', 'driver_vs_team_avg3', 'team_form_vs_previerions_form']
+features = ['wc_leader', 'form_driver_3_races', 'form_team_3_races', 'track_result_filled', 'track_avg3_result_filled', 'team_track_result_filled', 'driver_vs_team', 'team_form_vs_previerions_form', 'last3_start_vs_end']
 outcome = 'winner'
 
 
@@ -40,16 +38,20 @@ def prepare_data(validation_year = 2024):
 
 def model_setup(class_weight = None):
     preprocess = Pipeline([('imputer', SimpleImputer(strategy='median')), ('scaler', StandardScaler())])
-    pipeline = Pipeline([('preprocess', preprocess), ('model', LogisticRegression(max_iter=1000, class_weight=class_weight))])       
+    pipeline = Pipeline([('preprocess', preprocess), ('model', LogisticRegression(max_iter=1000, C=1000, class_weight=class_weight))])       
 
     return pipeline
 
-def train_model(df, class_weight = None):
+def train_model(df, class_weight = None, test = False):
     data = df
     pipeline = model_setup(class_weight=class_weight)
-    train = data[data['split'] == 'train']
+    if test:
+        train = data[data['split'] != 'test']
+    else:
+        train = data[data['split'] == 'train']
     
     pipeline.fit(train[features], train[outcome])
+    
 
     return pipeline
 
@@ -57,6 +59,7 @@ def add_predictions(model, data):
     data = data.copy()
     train = data[data['split'] == 'train']
     val = data[data['split'] == 'val']
+    
 
     is_train = data['split'] == 'train'
     is_val = data['split'] == 'val'
@@ -83,10 +86,9 @@ if __name__ == '__main__':
     print('Starting the setup of the model')
     print('='*100)
 
-#    data = prepare_data()
 
-    versions = {'scaled': {'class_weight': None},
-                'class weight and scalede': {'class_weight': 'balanced'}}
+
+    versions = {'scalede': {'class_weight': None}}
     validation_yeres = [2022, 2023, 2024]
 
     model_performance = []
